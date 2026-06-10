@@ -94,35 +94,55 @@ if ("${NBODY_BUILD_MODE}" STREQUAL "_WH"
  OR "${NBODY_BUILD_MODE}" STREQUAL "_WH_MESH")
     set(DEVICE_SPECIFIC_LIBS "")
 
-    add_subdirectory(../ tt-metal-build)
+    set(TT_METAL_VARIANT "tt-metal-v0.62")
+
+    if(TT_METAL_VARIANT STREQUAL "tt-metal")
+        set(TT_METAL_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal/build_Release")
+    elseif(TT_METAL_VARIANT STREQUAL "tt-metal-v0.62")
+        set(TT_METAL_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal-v0.62/build_Release")
+    else()
+        message(FATAL_ERROR "Unsupported TT_METAL_VARIANT value: ${TT_METAL_VARIANT}")
+    endif()
+
+    set(TT_METAL_PACKAGE_DIR "${TT_METAL_PREFIX}/lib/cmake/tt-metalium")
+
+    if(NOT EXISTS "${TT_METAL_PACKAGE_DIR}/tt-metalium-config.cmake")
+        message(FATAL_ERROR "Missing tt-metalium package at ${TT_METAL_PACKAGE_DIR}. Build tt-metal or tt-metal-v0.62 first, or update TT_METAL_VARIANT.")
+    endif()
+
+    list(PREPEND CMAKE_PREFIX_PATH "${TT_METAL_PREFIX}")
+    set(TT-Metalium_DIR "${TT_METAL_PACKAGE_DIR}")
+    find_package(TT-Metalium REQUIRED CONFIG)
+
+    get_filename_component(TT_METAL_SOURCE_ROOT "${TT_METAL_PREFIX}" DIRECTORY)
 
     target_link_libraries(
       nbody_app
       PRIVATE
-        Metalium::Metal
-        TT::Metalium::HostDevCommon
-        TT::Metalium::Common
+        TT::Metalium
         ${DEVICE_SPECIFIC_LIBS}
     )
 
     set(TT_METAL_INCLUDE_DIRS
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/api
-	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/api/tt-metalium
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/third_party/umd
-	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/third_party/umd/common
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/hw/inc
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/third_party/umd/src/firmware/riscv
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/impl
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/impl/device
-	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/impl/context
-    	${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/common
+        ${TT_METAL_SOURCE_ROOT}
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/api
+    ${TT_METAL_SOURCE_ROOT}/tt_metal/api/tt-metalium
+        ${TT_METAL_SOURCE_ROOT}/tt_metal
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/third_party/umd
+    ${TT_METAL_SOURCE_ROOT}/tt_metal/third_party/umd/device/api
+    ${TT_METAL_SOURCE_ROOT}/tt_metal/third_party/umd/common
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/hw/inc
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/third_party/umd/src/firmware/riscv
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/impl
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/impl/device
+    ${TT_METAL_SOURCE_ROOT}/tt_metal/impl/context
+        ${TT_METAL_SOURCE_ROOT}/tt_metal/common
     )
 
     if (NOT "${ARCH_NAME}" STREQUAL "")
         list(APPEND TT_METAL_INCLUDE_DIRS
-            ${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal/tt_metal/hw/inc/${ARCH_NAME}
-            ${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal/tt_metal/third_party/umd/src/firmware/riscv/${ARCH_NAME}
+            ${TT_METAL_SOURCE_ROOT}/tt_metal/hw/inc/${ARCH_NAME}
+            ${TT_METAL_SOURCE_ROOT}/tt_metal/third_party/umd/src/firmware/riscv/${ARCH_NAME}
         )
     endif()
 
@@ -131,12 +151,12 @@ if ("${NBODY_BUILD_MODE}" STREQUAL "_WH"
     )    
 
     target_sources(nbody_app PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../tt_metal/tools/mem_bench/host_utils.cpp
+                ${TT_METAL_SOURCE_ROOT}/tt_metal/tools/mem_bench/host_utils.cpp
     )	
 
 
     # --- Add profiler tools support ---
-    set(PROFILER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal/tt_metal/tools/profiler)
+        set(PROFILER_DIR ${TT_METAL_SOURCE_ROOT}/tt_metal/tools/profiler)
     target_include_directories(nbody_app PRIVATE ${PROFILER_DIR})
     file(GLOB PROFILER_SRC ${PROFILER_DIR}/*.cpp ${PROFILER_DIR}/*.cc)
     if(PROFILER_SRC)

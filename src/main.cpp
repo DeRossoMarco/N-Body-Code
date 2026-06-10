@@ -2,16 +2,24 @@
 #include "nbody.h"
 #include "utils.h"
 
+#include <tt_metal/distributed/multihost/mpi_distributed_context.hpp>
+
 #include <iomanip>
 #include <ctime>
 #include <iostream>
+#include <cstdlib>
 
 #include <omp.h>
 
 #define COLWIDTH 15
 
 int main(int argc, char* argv[]) {
-  MPI_Init(&argc, &argv);
+  setenv(
+      "TT_MESH_GRAPH_DESC_PATH",
+      "/home/mderosso/tt-metal/tt_metal/fabric/mesh_graph_descriptors/p150_mesh_graph_descriptor.textproto",
+      0);
+
+  tt::tt_metal::distributed::multihost::MPIContext::create(argc, argv);
 
   int N = 16384;
   int Ncycle = 10;
@@ -25,7 +33,6 @@ int main(int argc, char* argv[]) {
                if (N <= 0) throw std::invalid_argument("N must be positive.");
           } catch (const std::exception& e) {
                std::cerr << "Error parsing --N: " << e.what() << std::endl;
-               MPI_Finalize();
                return 1;
           }
       }
@@ -35,14 +42,12 @@ int main(int argc, char* argv[]) {
                if (Ncycle <= 0) throw std::invalid_argument("Ncycle must be positive.");
            } catch (const std::exception& e) {
                std::cerr << "Error parsing --Ncycle: " << e.what() << std::endl;
-               MPI_Finalize();
                return 1;
            }
        }
        else {
              std::cerr << "Unknown or incomplete argument: " << arg << std::endl;
              std::cerr << "Usage: ./program [--N <value>] [--Ncycle <value>]" << std::endl;
-             MPI_Finalize();
              return 1;
        }
    }
@@ -138,6 +143,5 @@ int main(int argc, char* argv[]) {
     std::cout << "Time stamp (end): " << end << std::endl;
   }
   
-  MPI_Finalize();
   return 0;
 }

@@ -94,12 +94,12 @@ if ("${NBODY_BUILD_MODE}" STREQUAL "_WH"
  OR "${NBODY_BUILD_MODE}" STREQUAL "_WH_MESH")
     set(DEVICE_SPECIFIC_LIBS "")
 
-    set(TT_METAL_VARIANT "tt-metal-v0.62")
+    set(TT_METAL_VARIANT "tt-metal")
 
     if(TT_METAL_VARIANT STREQUAL "tt-metal")
-        set(TT_METAL_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal/build_Release")
+        set(TT_METAL_PREFIX "/home/mderosso/tt-metal/build_Release")
     elseif(TT_METAL_VARIANT STREQUAL "tt-metal-v0.62")
-        set(TT_METAL_PREFIX "${CMAKE_CURRENT_SOURCE_DIR}/../tt-metal-v0.62/build_Release")
+        set(TT_METAL_PREFIX "/home/mderosso/tt-metal-v0.62/build_Release")
     else()
         message(FATAL_ERROR "Unsupported TT_METAL_VARIANT value: ${TT_METAL_VARIANT}")
     endif()
@@ -125,6 +125,7 @@ if ("${NBODY_BUILD_MODE}" STREQUAL "_WH"
 
     set(TT_METAL_INCLUDE_DIRS
         ${TT_METAL_SOURCE_ROOT}
+        ${TT_METAL_SOURCE_ROOT}/tt_stl
         ${TT_METAL_SOURCE_ROOT}/tt_metal/api
     ${TT_METAL_SOURCE_ROOT}/tt_metal/api/tt-metalium
         ${TT_METAL_SOURCE_ROOT}/tt_metal

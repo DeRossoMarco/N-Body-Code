@@ -15,6 +15,7 @@
 #include "tools/mem_bench/host_utils.hpp"
 #include <tt-metalium/distributed.hpp>
 #include "impl/context/metal_context.hpp"
+#include "llrt/tt_cluster.hpp"
 
 #include <tt-metalium/tensor_accessor_args.hpp>
 
@@ -25,6 +26,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <memory>
 #include <random>
 #include <string_view>
@@ -44,6 +46,15 @@ using namespace tt::tt_metal::distributed;
 
 #define BLKSIZE 32
 
+namespace {
+
+const std::filesystem::path& kernel_source_dir() {
+    static const std::filesystem::path dir = std::filesystem::path(__FILE__).parent_path().parent_path() / "kernels";
+    return dir;
+}
+
+} // namespace
+
 #if defined(_WH_MULTIHOST)
 void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, double* __restrict h_par_z,
                       double* __restrict h_par_w, double* __restrict h_vel_x, double* __restrict h_vel_y,
@@ -51,16 +62,14 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
                       double* __restrict h_acc_z, double* __restrict h_adot_x, double* __restrict h_adot_y,
                       double* __restrict h_adot_z, Sys& sys) {
 
-    auto all_device_ids = tt::tt_metal::MetalContext::instance().get_cluster().user_exposed_chip_ids();
-    auto device_map = tt::tt_metal::detail::CreateDevices(
-        std::vector<chip_id_t>{*all_device_ids.begin()}
-    );
+    static auto device_map = []() {
+        auto all_device_ids = tt::tt_metal::MetalContext::instance().get_cluster().user_exposed_chip_ids();
+        return tt::tt_metal::detail::CreateDevices(std::vector<ChipId>{*all_device_ids.begin()});
+    }();
 
     auto device = device_map.begin()->second;
 
     Program program = CreateProgram();
-
-    CommandQueue& cq = device->command_queue();
 
     const uint32_t tile_size = tt::constants::TILE_WIDTH * tt::constants::TILE_HEIGHT;
     std::vector<uint32_t> tiles_per_core;
@@ -218,8 +227,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
 
     auto reader = CreateKernel(
         program,
-        "N-Body-Code/kernels/"
-        "nb_read.cpp",
+        (kernel_source_dir() / "nb_read.cpp").string(),
         all_device_cores,
         DataMovementConfig{
         .processor = DataMovementProcessor::RISCV_0,
@@ -227,8 +235,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
         .compile_args = reader_compile_time_args});
     auto writer = CreateKernel(
         program,
-        "N-Body-Code/kernels/"
-        "nb_write.cpp",
+        (kernel_source_dir() / "nb_write.cpp").string(),
         all_device_cores,
         DataMovementConfig{
         .processor = DataMovementProcessor::RISCV_1,
@@ -236,8 +243,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
         .compile_args = writer_compile_time_args});
     auto compute = CreateKernel(
         program,
-        "N-Body-Code/kernels/"
-        "nb_compute.cpp",
+        (kernel_source_dir() / "nb_compute.cpp").string(),
         all_device_cores,
 	compute_config
 		);
@@ -249,7 +255,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
     sys.num_cores = (int) num_cores;  
     auto cores = grid_to_cores(num_cores_total, num_cores_x, num_cores_y, row_major);
     for (uint32_t i = 0, start_tile_id = 0; i < num_cores_total; i++) {
-        const auto& core = cores[i];
+        const CoreCoord core = cores[i];
 
         uint32_t num_tiles_per_core;
 
@@ -258,15 +264,15 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
         } else if (core_group_2.contains(core)) {
             num_tiles_per_core = num_tiles_per_core_group_2;
         } else {
-            SetRuntimeArgs(program, reader, core, std::array<uint32_t, 10>{0});
-            SetRuntimeArgs(program, writer, core, std::array<uint32_t, 11>{0});
-            SetRuntimeArgs(program, compute, core, std::array<uint32_t, 3>{0});
+                    tt::tt_metal::SetRuntimeArgs(program, reader, core, std::array<uint32_t, 10>{0});
+                    tt::tt_metal::SetRuntimeArgs(program, writer, core, std::array<uint32_t, 11>{0});
+                    tt::tt_metal::SetRuntimeArgs(program, compute, core, std::array<uint32_t, 3>{0});
             continue;
         }
         if (i < core_to_print) {
             tiles_per_core.push_back(num_tiles_per_core);
         }
-        SetRuntimeArgs(program, reader, core,
+        tt::tt_metal::SetRuntimeArgs(program, reader, core,
             {num_tiles_per_core, start_tile_id, n_jtiles,
             px_i->address(), px_j->address(), 
             py_i->address(), py_j->address(),
@@ -276,7 +282,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
             vz_i->address(), vz_j->address(),
             pwj->address()
         });
-        SetRuntimeArgs(program, writer, core, {
+        tt::tt_metal::SetRuntimeArgs(program, writer, core, {
             num_tiles_per_core, start_tile_id,
             ax->address(),
             ay->address(),
@@ -285,7 +291,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
             ady->address(),
             adz->address()
             });
-        SetRuntimeArgs(program, compute, core, {num_tiles_per_core, start_tile_id, n_jtiles,});
+        tt::tt_metal::SetRuntimeArgs(program, compute, core, {num_tiles_per_core, start_tile_id, n_jtiles,});
         start_tile_id += num_tiles_per_core;
     }
 
@@ -335,34 +341,34 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
     ady_data.resize(px_data.size());
     adz_data.resize(px_data.size());
 
-    EnqueueWriteBuffer(cq, px_i, px_data, false);
-    EnqueueWriteBuffer(cq, px_j, px_j_data, false);
-    EnqueueWriteBuffer(cq, py_i, py_data, false);
-    EnqueueWriteBuffer(cq, py_j, py_j_data, false);
-    EnqueueWriteBuffer(cq, pz_i, pz_data, false);
-    EnqueueWriteBuffer(cq, pz_j, pz_j_data, false);
+    tt::tt_metal::detail::WriteToBuffer(px_i, px_data);
+    tt::tt_metal::detail::WriteToBuffer(px_j, px_j_data);
+    tt::tt_metal::detail::WriteToBuffer(py_i, py_data);
+    tt::tt_metal::detail::WriteToBuffer(py_j, py_j_data);
+    tt::tt_metal::detail::WriteToBuffer(pz_i, pz_data);
+    tt::tt_metal::detail::WriteToBuffer(pz_j, pz_j_data);
 
-    EnqueueWriteBuffer(cq, vx_i, vx_data, false);
-    EnqueueWriteBuffer(cq, vx_j, vx_j_data, false);
-    EnqueueWriteBuffer(cq, vy_i, vy_data, false);
-    EnqueueWriteBuffer(cq, vy_j, vy_j_data, false);
-    EnqueueWriteBuffer(cq, vz_i, vz_data, false);
-    EnqueueWriteBuffer(cq, vz_j, vz_j_data, false);
+    tt::tt_metal::detail::WriteToBuffer(vx_i, vx_data);
+    tt::tt_metal::detail::WriteToBuffer(vx_j, vx_j_data);
+    tt::tt_metal::detail::WriteToBuffer(vy_i, vy_data);
+    tt::tt_metal::detail::WriteToBuffer(vy_j, vy_j_data);
+    tt::tt_metal::detail::WriteToBuffer(vz_i, vz_data);
+    tt::tt_metal::detail::WriteToBuffer(vz_j, vz_j_data);
 
-    EnqueueWriteBuffer(cq, pwj, pw_j_data, false);
+    tt::tt_metal::detail::WriteToBuffer(pwj, pw_j_data);
 
     auto start = std::chrono::high_resolution_clock::now();
-    EnqueueProgram(cq, program, false);
+    tt::tt_metal::detail::LaunchProgram(device, program, true, true);
     // tt::tt_metal::Synchronize(device);
     auto end = std::chrono::high_resolution_clock::now();
 
-    EnqueueReadBuffer(cq, ax, ax_data, true);
-    EnqueueReadBuffer(cq, ay, ay_data, true);
-    EnqueueReadBuffer(cq, az, az_data, true);
+    tt::tt_metal::detail::ReadFromBuffer(ax, ax_data);
+    tt::tt_metal::detail::ReadFromBuffer(ay, ay_data);
+    tt::tt_metal::detail::ReadFromBuffer(az, az_data);
 
-    EnqueueReadBuffer(cq, adx, adx_data, true);
-    EnqueueReadBuffer(cq, ady, ady_data, true);
-    EnqueueReadBuffer(cq, adz, adz_data, true);
+    tt::tt_metal::detail::ReadFromBuffer(adx, adx_data);
+    tt::tt_metal::detail::ReadFromBuffer(ady, ady_data);
+    tt::tt_metal::detail::ReadFromBuffer(adz, adz_data);
 
     // tt::tt_metal::DumpDeviceProfileResults(device, program);
 
@@ -394,7 +400,6 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
             h_adot_z[i + sys.start] = static_cast<double>(adz_data[i]);
     }
 
-  tt::tt_metal::detail::CloseDevices(device_map);
 }
 #elif defined(_WH_MULTICHIP)
 void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, double* __restrict h_par_z,
@@ -403,20 +408,22 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
                       double* __restrict h_acc_z, double* __restrict h_adot_x, double* __restrict h_adot_y,
                       double* __restrict h_adot_z, Sys& sys) {
 
-    auto all_device_ids = tt::tt_metal::MetalContext::instance().get_cluster().user_exposed_chip_ids();
-    
-    std::vector<chip_id_t> device_ids;
-    int device_count = 0;
-    for (auto id : all_device_ids) {
-        device_ids.push_back(id);
-        if (++device_count >= 2) break;
-    }
-    
-    if (device_ids.size() < 2) {
-        std::cerr << "Warning: Only " << device_ids.size() << " devices available, using " << device_ids.size() << " device(s)" << std::endl;
-    }
-    
-    auto device_map = tt::tt_metal::detail::CreateDevices(device_ids);
+    static auto device_map = []() {
+        auto all_device_ids = tt::tt_metal::MetalContext::instance().get_cluster().user_exposed_chip_ids();
+
+        std::vector<chip_id_t> device_ids;
+        int device_count = 0;
+        for (auto id : all_device_ids) {
+            device_ids.push_back(id);
+            if (++device_count >= 2) break;
+        }
+
+        if (device_ids.size() < 2) {
+            std::cerr << "Warning: Only " << device_ids.size() << " devices available, using " << device_ids.size() << " device(s)" << std::endl;
+        }
+
+        return tt::tt_metal::detail::CreateDevices(device_ids);
+    }();
 
     const uint32_t local_N = sys.N / sys.size;
     const uint32_t num_devices = device_ids.size();
@@ -595,7 +602,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
 
         auto reader = CreateKernel(
             program,
-            "N-Body-Code/kernels/nb_read.cpp",
+            (kernel_source_dir() / "nb_read.cpp").string(),
             all_device_cores,
             DataMovementConfig{
                 .processor = DataMovementProcessor::RISCV_0,
@@ -604,7 +611,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
         
         auto writer = CreateKernel(
             program,
-            "N-Body-Code/kernels/nb_write.cpp", 
+            (kernel_source_dir() / "nb_write.cpp").string(), 
             all_device_cores,
             DataMovementConfig{
                 .processor = DataMovementProcessor::RISCV_1,
@@ -613,7 +620,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
         
         auto compute = CreateKernel(
             program,
-            "N-Body-Code/kernels/nb_compute.cpp",
+            (kernel_source_dir() / "nb_compute.cpp").string(),
             all_device_cores,
             compute_config);
 
@@ -766,7 +773,6 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
         }
     }
 
-    tt::tt_metal::detail::CloseDevices(device_map);
 }
 
 #elif defined(_WH_MESH)
@@ -872,8 +878,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
 
     auto reader = CreateKernel(
       program,
-      "N-Body-Code/kernels/"
-      "mesh_read.cpp",
+            (kernel_source_dir() / "mesh_read.cpp").string(),
       all_device_cores,
       DataMovementConfig{
         .processor = DataMovementProcessor::RISCV_1,
@@ -892,8 +897,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
 
     KernelHandle writer = CreateKernel(
       program,
-      "N-Body-Code/kernels/"
-      "mesh_write.cpp",
+            (kernel_source_dir() / "mesh_write.cpp").string(),
       all_device_cores,
       DataMovementConfig{
         .processor = DataMovementProcessor::RISCV_0,
@@ -945,8 +949,7 @@ void force_calculation(double* __restrict h_par_x, double* __restrict h_par_y, d
     };
     auto compute = CreateKernel(
         program,
-        "N-Body-Code/kernels/"
-        "mesh_compute.cpp",
+        (kernel_source_dir() / "mesh_compute.cpp").string(),
         all_device_cores,
 	      compute_config
 		  );

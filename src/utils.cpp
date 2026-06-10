@@ -26,14 +26,14 @@ CBHandle MakeCircularBuffer(
 }
 
 std::shared_ptr<Buffer> MakeBufferFP32(IDevice* device, uint32_t n_tiles, bool sram) {
-    const uint32_t tile_bytes = tt::tt_metal::detail::TileSize(tt::DataFormat::Float32);
+    const uint32_t tile_bytes = tt::tile_size(tt::DataFormat::Float32);
     // constexpr uint32_t tile_size = 4 * tt::constants::TILE_WIDTH * tt::constants::TILE_HEIGHT;
     const uint32_t page_tiles = sram ? n_tiles : 1;
     return MakeBuffer(device, tile_bytes * n_tiles, page_tiles * tile_bytes, sram);
 }
 
 CBHandle MakeCircularBufferFP32(Program& program, const CoreSpec& core, tt::CBIndex cb, uint32_t n_tiles) {
-    const uint32_t tile_bytes = tt::tt_metal::detail::TileSize(tt::DataFormat::Float32);
+    const uint32_t tile_bytes = tt::tile_size(tt::DataFormat::Float32);
     // constexpr uint32_t tile_size = 4 * tt::constants::TILE_WIDTH * tt::constants::TILE_HEIGHT;
     return MakeCircularBuffer(program, core, cb, n_tiles * tile_bytes, tile_bytes, tt::DataFormat::Float32);
 }

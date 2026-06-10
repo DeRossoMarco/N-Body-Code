@@ -1,0 +1,46 @@
+ChipSpec: {
+  arch: blackhole,
+  ethernet_ports: {
+    N: 0,
+    E: 0,
+    S: 0,
+    W: 0,
+  }
+}
+
+
+Board: [
+  { name: P150,
+    type: Mesh,
+    topology: [1, 1]},
+]
+
+Mesh: [
+{
+  id: 0,
+  board: P150,
+  device_topology: [1, 1],
+  host_topology: [1, 1],
+},
+{
+  id: 1,
+  board: P150,
+  device_topology: [1, 1],
+  host_topology: [1, 1],
+},
+{
+  id: 2,
+  board: P150,
+  device_topology: [1, 1],
+  host_topology: [1, 1],
+},
+{
+  id: 3,
+  board: P150,
+  device_topology: [1, 1],
+  host_topology: [1, 1],
+}
+]
+
+Graph: [
+]

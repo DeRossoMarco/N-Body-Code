@@ -27,4 +27,4 @@ rank_bindings:
       LD_LIBRARY_PATH: "/home/mderosso/tt-metal-v0.62/build_v062_release/lib"
       TT_METAL_LIBRARY_COMPILER_DEVICE_HANG_DETECTION_ENABLED: "0"
 
-mesh_graph_desc_path: "/home/mderosso/tt-metal-v0.62/N-Body-Code/yamls/4_p150_mesh_graph_descriptor.yaml"
+mesh_graph_desc_path: "/home/mderosso/N-Body-Code/yamls/4_p150_mesh_graph_descriptor.textproto"

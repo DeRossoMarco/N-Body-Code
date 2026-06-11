@@ -5,4 +5,4 @@ rank_bindings:
       TT_VISIBLE_DEVICES: "3"
       LD_LIBRARY_PATH: "/home/mderosso/tt-metal-v0.62/build_v062_release/lib"
 
-mesh_graph_desc_path: "/home/mderosso/tt-metal-v0.62/N-Body-Code/yamls/1_p150_mesh_graph_descriptor.yaml"
+mesh_graph_desc_path: "/home/mderosso/N-Body-Code/yamls/1_p150_mesh_graph_descriptor.textproto"

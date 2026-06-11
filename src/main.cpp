@@ -16,7 +16,7 @@
 int main(int argc, char* argv[]) {
   setenv(
       "TT_MESH_GRAPH_DESC_PATH",
-      "/home/mderosso/tt-metal/tt_metal/fabric/mesh_graph_descriptors/p150_mesh_graph_descriptor.textproto",
+  "/home/mderosso/N-Body-Code/yamls/1_p150_mesh_graph_descriptor.textproto",
       0);
 
   tt::tt_metal::distributed::multihost::MPIContext::create(argc, argv);

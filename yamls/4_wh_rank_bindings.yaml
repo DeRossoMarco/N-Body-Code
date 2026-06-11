@@ -19,5 +19,5 @@ rank_bindings:
     env_overrides:
       TT_VISIBLE_DEVICES: "3"
 
-mesh_graph_desc_path: "yamls/4_wh_mesh_graph_descriptor.yaml"
+mesh_graph_desc_path: "yamls/4_wh_mesh_graph_descriptor.textproto"
 

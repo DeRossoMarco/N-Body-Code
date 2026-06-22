@@ -3,28 +3,28 @@ rank_bindings:
     mesh_id: 0
     env_overrides:
       TT_VISIBLE_DEVICES: "0"
-      LD_LIBRARY_PATH: "/home/mderosso/tt-metal-v0.62/build_v062_release/lib"
+      LD_LIBRARY_PATH: "/home/mderosso/tt-metal/build_Release/lib"
       TT_METAL_LIBRARY_COMPILER_DEVICE_HANG_DETECTION_ENABLED: "0"
 
   - rank: 1
     mesh_id: 1
     env_overrides:
       TT_VISIBLE_DEVICES: "1"
-      LD_LIBRARY_PATH: "/home/mderosso/tt-metal-v0.62/build_v062_release/lib"
+      LD_LIBRARY_PATH: "/home/mderosso/tt-metal/build_Release/lib"
       TT_METAL_LIBRARY_COMPILER_DEVICE_HANG_DETECTION_ENABLED: "0"
 
   - rank: 2
     mesh_id: 2
     env_overrides:
-      TT_VISIBLE_DEVICES: "2"
-      LD_LIBRARY_PATH: "/home/mderosso/tt-metal-v0.62/build_v062_release/lib"
+      TT_VISIBLE_DEVICES: "3"
+      LD_LIBRARY_PATH: "/home/mderosso/tt-metal/build_Release/lib"
       TT_METAL_LIBRARY_COMPILER_DEVICE_HANG_DETECTION_ENABLED: "0"
 
   - rank: 3
     mesh_id: 3
     env_overrides:
-      TT_VISIBLE_DEVICES: "3"
-      LD_LIBRARY_PATH: "/home/mderosso/tt-metal-v0.62/build_v062_release/lib"
+      TT_VISIBLE_DEVICES: "4"
+      LD_LIBRARY_PATH: "/home/mderosso/tt-metal/build_Release/lib"
       TT_METAL_LIBRARY_COMPILER_DEVICE_HANG_DETECTION_ENABLED: "0"
 
 mesh_graph_desc_path: "/home/mderosso/N-Body-Code/yamls/4_p150_mesh_graph_descriptor.textproto"

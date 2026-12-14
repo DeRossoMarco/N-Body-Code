@@ -236,6 +236,7 @@ void NBody::timestepping(){
 #else
   sys.t_eval = end - start;
 #endif
+  sys.t_calc += sys.t_eval;
 
   MPI_Allreduce(MPI_IN_PLACE, h_acc1_x, N, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
   MPI_Allreduce(MPI_IN_PLACE, h_acc1_y, N, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);

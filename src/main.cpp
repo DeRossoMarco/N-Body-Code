@@ -122,6 +122,7 @@ int main(int argc, char* argv[]) {
 
   if (rank == 0){
       std::cout << "\nInitial Evaluation Time: " << nbody.sys.t_eval_init << std::endl;
+      std::cout << "Calculation Time: " << nbody.sys.t_calc << std::endl;
       std::cout << "Initial Energy: " << nbody.sys.initE << std::endl;
       std::cout << "Final Energy: " << nbody.sys.finE << std::endl;
       std::cout << "Q = " << nbody.sys.Q << std::endl;

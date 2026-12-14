@@ -40,6 +40,7 @@ struct Sys {
     double t_pred = 0.0;
     double t_corr = 0.0;
     double t_eval_init = 0.0;
+    double t_calc = 0.0;
     double kernel_time = 0.0;
     double kernel_time_init = 0.0;
     std::vector<double> t_evalv;
